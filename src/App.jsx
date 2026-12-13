@@ -9,7 +9,7 @@ export default function App() {
     <Intro />
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/projects" element={<Navigate to="/?channel=medvr-haptic-glove" replace />} />
+      <Route path="/projects" element={<Navigate to="/?view=projects" replace />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
     </>

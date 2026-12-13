@@ -1,41 +1,80 @@
+@font-face {
+  font-family: 'Damselfly';
+  src: url('/fonts/damselfly/Damselfly-Regular.woff2') format('woff2');
+  font-display: swap;
+}
 :root {
-  --bg: #000; --frame: #15151a; --border: #ffffff17; --text: #e8e4dc; --text-muted: #a5a2ad; --accent: #b9a0d8;
-  --body-font: 'Figtree', sans-serif; --display-font: 'Bricolage Grotesque', sans-serif; --title-font: 'Instrument Serif', serif;
+  --bg: #050506; --frame: #15151a; --border: #ffffff17; --text: #e8e4dc; --text-muted: #a6a2ae; --accent: #c2a7de;
+  --body-font: 'Epilogue', system-ui, sans-serif; --title-font: 'EB Garamond', serif;
   --contrib-0: #292530; --contrib-1: #47334e; --contrib-2: #725387; --contrib-3: #9570b5; --contrib-4: #b48fd8;
 }
 *, *::before, *::after { box-sizing: border-box; }
 * { margin: 0; }
 * { scrollbar-width: none; }
 ::-webkit-scrollbar { display: none; }
-body { background: var(--bg); color: var(--text); font: 14px/1.65 var(--body-font); }
+@property --fade-x { syntax: '<percentage>'; inherits: true; initial-value: 20%; }
+@property --fade-y { syntax: '<percentage>'; inherits: true; initial-value: 17%; }
+#root { overflow-x: clip; } /* the TV stage's transparent fade runs past the window on narrow screens */
+body { background: var(--bg); color: var(--text); font: 300 14px/1.65 var(--body-font); min-height: 100vh; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; color: inherit; }
 a, button { touch-action: manipulation; transition: color .2s, background .2s; }
 a:hover, button:hover { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 ::selection { background: var(--accent); color: var(--bg); }
+.sr-only-group { position: absolute; inset: 0; pointer-events: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; background: none; }
-.sr-only:focus-visible { width: auto; height: auto; clip-path: none; left: 16px; bottom: 16px; z-index: 40; padding: 6px 14px; border-radius: 99px; background: #15151acc; backdrop-filter: blur(12px); outline-offset: 2px; }
+.sr-only:focus-visible { width: auto; height: auto; clip-path: none; left: 16px; bottom: 16px; z-index: 40; padding: 6px 14px; border-radius: 99px; background: #15151acc; backdrop-filter: blur(12px); outline-offset: 2px; pointer-events: auto; }
 .skip-link { position: fixed; top: -100px; left: 20px; z-index: 100; padding: 12px 20px; background: var(--accent); color: var(--bg); }
 .skip-link:focus { top: 12px; }
 
-.portfolio { width: 100%; height: 100svh; overflow: hidden; margin: auto; padding: 0 0 0 48px; display: grid; grid-template-columns: minmax(260px, .72fr) minmax(0, 2fr); gap: 34px; align-items: center; }
-.identity { align-self: stretch; min-height: 0; overflow-y: auto; margin-left: -12px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: 78px 0 40px 12px; }
-h1 { font: 400 clamp(48px, min(5vw, 9vh), 82px)/.95 var(--title-font); letter-spacing: -.01em; }
-h1 em { color: var(--accent); }
-.identity-note { font-size: 12px; margin-top: 22px; color: var(--text-muted); letter-spacing: .04em; }
-.experience { display: grid; } /* the middle child of .identity, so space-between centres it between the name and the nav */
-.experience ul { list-style: none; padding: 0; display: grid; gap: 18px; text-transform: lowercase; }
+.portfolio {
+  position: relative;
+  display: grid;
+}
+.identity { min-width: 0; }
+h1, .intro-name { font: 400 1em/.86 var(--title-font); letter-spacing: -.035em; }
+.first-name {
+  display: block;
+  font: 400 2.23em/.65 'Damselfly', var(--title-font);
+  letter-spacing: 0;
+  padding-left: .065em;
+  margin-bottom: -.38em; /* script tails tuck slightly into 'ramesh' */
+  position: relative;
+  z-index: 1; /* the script draws over the last name where they overlap */
+}
+.last-name { color: var(--accent); }
+h1 { line-height: .78; } /* ramesh / jayakumar sit a little tighter */
+.last-name span { display: block; }
+.identity-note { font-size: 13px; margin-top: 21px; color: var(--text-muted); letter-spacing: .035em; }
+.experience ul { list-style: none; padding: 0; display: grid; gap: 21px; text-transform: lowercase; }
 .experience li { display: grid; gap: 2px; }
-.experience li span:first-child { font-size: 14px; color: var(--text); }
-.experience li span:last-child { font-size: 12px; color: var(--text-muted); letter-spacing: .02em; }
-.identity-bottom > nav { display: flex; flex-direction: column; gap: 14px; }
-.identity-bottom > nav a { display: inline-flex; align-items: center; width: fit-content; min-height: 32px; font-size: 13px; letter-spacing: .2em; color: var(--text-muted); }
+.experience li span:first-child { font-weight: 400; } /* role names keep a touch more weight than the rest */
+.experience li span:last-child { font-size: 12px; color: var(--text-muted); }
+.identity-bottom > nav { position: relative; isolation: isolate; display: flex; flex-direction: column; width: fit-content; gap: 4px; }
+.identity-bottom > nav::before { /* one highlight that glides to whichever link is current */
+  content: ''; position: absolute; z-index: -1; left: -5px; top: 0; background: var(--accent);
+  width: calc(100% + 5px); height: var(--h, 0); transform: translateY(var(--y, 0));
+  transition: transform .28s cubic-bezier(.2,.8,.2,1);
+}
+.identity-bottom > nav a {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 28px;
+  font-size: 12.5px;
+  letter-spacing: .08em;
+  padding: 0 13px 0 5px;
+  margin-left: -5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: color .2s ease;
+}
 .identity-bottom > nav a:hover { color: var(--accent); }
-.identity-bottom > nav a[aria-current='page'] { color: var(--accent); }
+.identity-bottom > nav a[aria-current] { color: var(--bg); }
 
-.social-links { display: flex; flex-wrap: wrap; align-items: center; width: fit-content; margin: 30px 0 0 -12px; }
-.social-links a, .social-links button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); opacity: .8; }
+.social-links { display: flex; flex-wrap: wrap; align-items: center; width: fit-content; margin-left: -15px; }
+.social-links a, .social-links button { display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); opacity: .75; }
 .social-links a:hover, .social-links button:hover, .social-links .copied { opacity: 1; color: var(--accent); }
 .social-links button { position: relative; }
 .social-links svg, .project-links svg, .channels svg, .webring svg, .preview-close svg { pointer-events: none; } /* the whole 44px link is the click target, never just the glyph's strokes */
@@ -44,78 +83,242 @@ h1 em { color: var(--accent); }
 .copy-toast.fading { animation: toast-out .14s ease-in forwards; }
 @keyframes toast-out { to { opacity: 0; transform: translate(-50%, -2px); } }
 
-.screen-panel { align-self: stretch; display: flex; flex-direction: column; min-height: 0; position: relative; min-width: 0; width: 100%; isolation: isolate; }
+.screen-panel {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
 .screen-panel:focus { outline: none; }
 .screen-panel:focus-visible { outline: 2px solid var(--accent); }
-.screen-stage { position: relative; flex: 1 1 0; min-height: 0; width: 100%; isolation: isolate; }
-/* nothing shows until the TV, its lighting and the first picture are all ready, then it fades in */
-.screen-stage > :first-child { transition: opacity .7s ease; }
-.screen-stage.booting > :first-child { opacity: 0; }
-.screen-stage.clickable, .screen-stage.clickable * { cursor: pointer !important; } /* the 3D canvas sets its own cursor inline */
-.screen-fallback { position: absolute; inset: 10%; width: 80%; height: 80%; object-fit: contain; border-radius: 24px; }
+.screen-stage { position: relative; min-height: 0; isolation: isolate; }
+/* no transform here: the 3D canvas measures itself while booting and would stay that size */
+.screen-stage > :first-child { transition: opacity 1.2s cubic-bezier(.22,.61,.36,1), filter 1.2s cubic-bezier(.22,.61,.36,1); }
+.screen-stage.booting > :first-child { opacity: 0; filter: blur(16px); }
+.screen-stage.clickable, .screen-stage.clickable * { cursor: zoom-in !important; }
+.screen-fallback { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; }
+/* Feather the edges into nothing (eased, so there's no visible line) but keep the screen, dials and tape spines in focus. */
+.screen-stage > div:first-child {
+  /* smoothstep ramp (generated): starts at zero slope, so there's no edge to see */
+  --fade: rgb(0 0 0/0.00) 0%, rgb(0 0 0/0.04) 2%, rgb(0 0 0/0.16) 4%, rgb(0 0 0/0.32) 6%, rgb(0 0 0/0.50) 8%, rgb(0 0 0/0.68) 10%, rgb(0 0 0/0.84) 12%, rgb(0 0 0/0.96) 14%, rgb(0 0 0/1.00) 16%, rgb(0 0 0/1.00) 84%, rgb(0 0 0/0.96) 86%, rgb(0 0 0/0.84) 88%, rgb(0 0 0/0.68) 90%, rgb(0 0 0/0.50) 92%, rgb(0 0 0/0.32) 94%, rgb(0 0 0/0.16) 96%, rgb(0 0 0/0.04) 98%, rgb(0 0 0/0.00) 100%;
+  mask-image: linear-gradient(90deg, var(--fade)), linear-gradient(0deg, var(--fade)), radial-gradient(farthest-corner, black 72%, transparent 100%); /* the radial rounds off the corners */
+  mask-composite: intersect;
+}
+.glass-edge { position: absolute; inset: 0; pointer-events: none; }
+.glass-edge i {
+  position: absolute;
+  inset: 0;
+  --w: 18%; /* every band stays outside the TV (it starts ~20% in), or it looks hazy */
+  backdrop-filter: blur(6px);
+  /* blur is strongest near the edge (so nothing sharp shows out there) and only fades in the last few percent */
+  --edge: transparent, black 6%, transparent var(--w), transparent calc(100% - var(--w)), black 94%, transparent;
+  mask-image: linear-gradient(90deg, var(--edge)), linear-gradient(var(--edge));
+}
+.glass-edge i + i { --w: 13%; backdrop-filter: blur(24px); }
+@media (min-width: 761px) {
+  /* 13 × 8 Fibonacci rectangle centered in the viewport; elements anchor to each square's borders. */
+  :root {
+    --cell: round(down, clamp(48px, min(88vw / 13, 84svh / 8), 86px), 1px);
+    --edge-pad: 12px;
+  }
+  body {
+    background-image: linear-gradient(90deg, #ffffff04 1px, transparent 1px), linear-gradient(#ffffff04 1px, transparent 1px);
+    background-size: var(--cell) var(--cell);
+    background-position: 50% calc(50% + var(--cell) / 2);
+  }
+  #root {
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+  }
+  .portfolio {
+    width: calc(13 * var(--cell));
+    height: calc(8 * var(--cell));
+    grid-template-columns: calc(5 * var(--cell)) minmax(0, 1fr);
+    grid-template-rows: calc(8 * var(--cell));
+  }
+  .golden {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: -1;
+    fill: none;
+    stroke: #ffffff07;
+  }
+  .golden path { vector-effect: non-scaling-stroke; stroke-width: 1; }
+  .golden-spiral { stroke: #c2a7de18; }
 
-/* frosted edge: the scene fades out at the borders while four blur layers ramp up towards them */
-.screen-stage > div:first-child { mask-image: linear-gradient(90deg, transparent, #000 16%), linear-gradient(0deg, transparent, #000 16%); mask-composite: intersect; }
-.glass-edge { position: absolute; z-index: 30; inset: 0; pointer-events: none; }
-.glass-edge i { position: absolute; inset: 0; --w: 40%; backdrop-filter: blur(3px); mask-image: linear-gradient(90deg, #000, transparent var(--w), transparent calc(100% - var(--w)), #000), linear-gradient(#000, transparent var(--w), transparent calc(100% - var(--w)), #000); }
-.glass-edge i:nth-child(2) { --w: 32%; backdrop-filter: blur(9px); }
-.glass-edge i:nth-child(3) { --w: 24%; backdrop-filter: blur(18px); }
-.glass-edge i:nth-child(4) { --w: 15%; backdrop-filter: blur(28px) saturate(1.35); }
-/* bottom-left corner fades the scene into the page by the name column; the bottom edge melts into black */
-.glass-edge::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 42% 42% at 0 100%, #000e 0%, #0009 32%, #0002 65%, transparent 100%), linear-gradient(0deg, #000 0%, transparent 9%); }
-/* weak devices (see src/perf.js): every backdrop-filter is re-blurred whenever the canvas underneath changes */
-.low-end .glass-edge i:nth-child(n+3) { display: none; }
+  .identity {
+    display: grid;
+    grid-template-rows: calc(3 * var(--cell)) minmax(0, 1fr) auto;
+    height: 100%;
+  }
+  /* 3 × 3 square: bold signature anchored to the top-left border. */
+  .signature {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    font-size: min(72px, calc(.88 * var(--cell)));
+    padding: 4px 0 0 var(--edge-pad);
+  }
+  .identity-note { margin-top: 28px; font-size: min(11px, var(--cell) * .16); }
+  /* 5 × 5 square: experience anchors under y = 3; nav + socials stack at bottom-left on y = 8. */
+  .experience { align-self: start; padding: 8px var(--edge-pad) 0 var(--edge-pad); }
+  .experience ul { gap: clamp(5px, calc(.09 * var(--cell)), 9px); }
+  .experience li span:first-child { font-size: min(12px, var(--cell) * .19); }
+  .experience li span:last-child { font-size: min(10.5px, var(--cell) * .16); }
+  .identity-bottom { display: flex; flex-direction: column; gap: clamp(10px, calc(.22 * var(--cell)), 18px); padding: 0 var(--edge-pad) 4px var(--edge-pad); }
+  .identity-bottom > nav { gap: clamp(2px, calc(.05 * var(--cell)), 4px); }
+  .identity-bottom > nav a { font-size: min(11.5px, var(--cell) * .18); min-height: min(26px, var(--cell) * .38); }
+  .social-links { margin-left: -15px; flex-wrap: nowrap; }
+
+  /* 8 × 8 square: full-bleed visual across top 5.4 rows; caption locks to x = 5; corner rests on bottom-right. */
+  .screen-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: calc(5.4 * var(--cell)) minmax(0, 1fr) 44px;
+    height: 100%;
+  }
+  /* Confine the glass blur to the canvas so the spiral stays continuous behind it. */
+  .screen-stage { margin: 0; width: 100%; height: 100%; min-height: 0; overflow: hidden; clip-path: inset(0); }
+  .glass-edge i { --w: 14%; }
+  .glass-edge i + i { --w: 8%; }
+  .screen-caption {
+    min-height: 0;
+    padding: 6px var(--edge-pad) 0 calc(var(--edge-pad) + 4px);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .portfolio .corner { position: static; justify-self: end; align-self: end; padding: 0 var(--edge-pad) 4px 0; }
+  .project-heading, .skill-detail h2 { min-height: 44px; align-items: center; }
+  .project-heading h2, .skill-detail h2 { font-size: min(27px, var(--cell) * .42); line-height: 1.1; }
+  .screen-caption .project-details {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px 18px;
+    margin-top: 4px;
+  }
+  .screen-caption .project-details p, .screen-caption .skill-detail p, .screen-caption .bio p { font-size: min(12px, var(--cell) * .18); line-height: 1.55; }
+  .screen-caption .project-details p { grid-column: 1 / -1; margin: 0; }
+  .visits { font-size: 10px; }
+  .bio { padding-top: 14px; }
+  .bio p + p { margin-top: 8px; }
+  .screen-caption .skill-detail p { margin-top: 4px; }
+  /* Soft rounded rectangle: a long smoothstep fade on each axis; where they overlap the corners round off by
+     themselves. Late on the TV so it stays crisp, much longer on the shelf (which fills the stage). Registered,
+     so the change animates along with the camera move. */
+  .screen-stage { --fade-x: 16%; --fade-y: 14%; transition: --fade-x 1s cubic-bezier(.4,0,.2,1), --fade-y 1s cubic-bezier(.4,0,.2,1); }
+  .screen-panel[data-view='skills'] .screen-stage { --fade-x: 24%; --fade-y: 22%; }
+  .screen-stage > div:first-child {
+    mask-image: linear-gradient(90deg, rgb(0 0 0/0.000) calc(var(--fade-x) * 0/12), rgb(0 0 0/0.000) calc(var(--fade-x) * 1/12), rgb(0 0 0/0.005) calc(var(--fade-x) * 2/12), rgb(0 0 0/0.024) calc(var(--fade-x) * 3/12), rgb(0 0 0/0.067) calc(var(--fade-x) * 4/12), rgb(0 0 0/0.141) calc(var(--fade-x) * 5/12), rgb(0 0 0/0.250) calc(var(--fade-x) * 6/12), rgb(0 0 0/0.389) calc(var(--fade-x) * 7/12), rgb(0 0 0/0.549) calc(var(--fade-x) * 8/12), rgb(0 0 0/0.712) calc(var(--fade-x) * 9/12), rgb(0 0 0/0.857) calc(var(--fade-x) * 10/12), rgb(0 0 0/0.961) calc(var(--fade-x) * 11/12), rgb(0 0 0/1.000) calc(var(--fade-x) * 12/12), rgb(0 0 0/1.000) calc(100% - var(--fade-x) * 12/12), rgb(0 0 0/0.961) calc(100% - var(--fade-x) * 11/12), rgb(0 0 0/0.857) calc(100% - var(--fade-x) * 10/12), rgb(0 0 0/0.712) calc(100% - var(--fade-x) * 9/12), rgb(0 0 0/0.549) calc(100% - var(--fade-x) * 8/12), rgb(0 0 0/0.389) calc(100% - var(--fade-x) * 7/12), rgb(0 0 0/0.250) calc(100% - var(--fade-x) * 6/12), rgb(0 0 0/0.141) calc(100% - var(--fade-x) * 5/12), rgb(0 0 0/0.067) calc(100% - var(--fade-x) * 4/12), rgb(0 0 0/0.024) calc(100% - var(--fade-x) * 3/12), rgb(0 0 0/0.005) calc(100% - var(--fade-x) * 2/12), rgb(0 0 0/0.000) calc(100% - var(--fade-x) * 1/12), rgb(0 0 0/0.000) calc(100% - var(--fade-x) * 0/12)),
+                linear-gradient(0deg, rgb(0 0 0/0.000) calc(var(--fade-y) * 0/12), rgb(0 0 0/0.000) calc(var(--fade-y) * 1/12), rgb(0 0 0/0.005) calc(var(--fade-y) * 2/12), rgb(0 0 0/0.024) calc(var(--fade-y) * 3/12), rgb(0 0 0/0.067) calc(var(--fade-y) * 4/12), rgb(0 0 0/0.141) calc(var(--fade-y) * 5/12), rgb(0 0 0/0.250) calc(var(--fade-y) * 6/12), rgb(0 0 0/0.389) calc(var(--fade-y) * 7/12), rgb(0 0 0/0.549) calc(var(--fade-y) * 8/12), rgb(0 0 0/0.712) calc(var(--fade-y) * 9/12), rgb(0 0 0/0.857) calc(var(--fade-y) * 10/12), rgb(0 0 0/0.961) calc(var(--fade-y) * 11/12), rgb(0 0 0/1.000) calc(var(--fade-y) * 12/12), rgb(0 0 0/1.000) calc(100% - var(--fade-y) * 12/12), rgb(0 0 0/0.961) calc(100% - var(--fade-y) * 11/12), rgb(0 0 0/0.857) calc(100% - var(--fade-y) * 10/12), rgb(0 0 0/0.712) calc(100% - var(--fade-y) * 9/12), rgb(0 0 0/0.549) calc(100% - var(--fade-y) * 8/12), rgb(0 0 0/0.389) calc(100% - var(--fade-y) * 7/12), rgb(0 0 0/0.250) calc(100% - var(--fade-y) * 6/12), rgb(0 0 0/0.141) calc(100% - var(--fade-y) * 5/12), rgb(0 0 0/0.067) calc(100% - var(--fade-y) * 4/12), rgb(0 0 0/0.024) calc(100% - var(--fade-y) * 3/12), rgb(0 0 0/0.005) calc(100% - var(--fade-y) * 2/12), rgb(0 0 0/0.000) calc(100% - var(--fade-y) * 1/12), rgb(0 0 0/0.000) calc(100% - var(--fade-y) * 0/12)); /* smoothstep squared (generated): the outer part stays very faint */
+    mask-composite: intersect;
+  }
+}
+.low-end .glass-edge i + i { display: none; }
 .low-end .image-preview { backdrop-filter: none; background: #15151af2; }
 .low-end .image-preview::backdrop { backdrop-filter: none; background: #040404d9; }
 .low-end .preview-close, .low-end .sr-only:focus-visible, .low-end .copy-toast { backdrop-filter: none; }
-@supports not (backdrop-filter: blur(1px)) { .glass-edge i { backdrop-filter: none; background: radial-gradient(ellipse at center, transparent 60%, var(--bg) 100%); } }
-
-.click-hint { position: absolute; width: 124px; left: 100px; top: 34%; pointer-events: none; z-index: 3; opacity: 0; filter: blur(10px); transition: opacity .4s ease-out, filter .4s ease-out; } /* hand-drawn "click" note over the TV's left edge; faded and blurred until .shown */
+.click-hint { position: absolute; width: min(16%, 84px); left: 8px; top: calc(2.4 * var(--cell)); pointer-events: none; opacity: 0; filter: blur(10px); transition: opacity .4s ease-out, filter .4s ease-out; }
 .click-hint.shown { opacity: 1; filter: none; }
-.screen-caption { flex: none; height: clamp(240px, 34vh, 340px); min-height: 0; display: flex; flex-direction: column; padding: clamp(16px, 3.5vh, 32px) 48px 40px 30px; } /* 40px bottom matches the left column, so the channel row shares the icons' line */
-.caption-body { flex: 1; min-height: 0; overflow-y: auto; }
-h2 { font: 500 25px/1.2 var(--display-font); letter-spacing: -.035em; text-transform: lowercase; }
-.screen-caption h2 { margin-bottom: 12px; }
-.screen-caption .project-title, .skill-detail h2 { font: 400 34px/1.05 var(--title-font); letter-spacing: -.01em; margin-bottom: 10px; } /* the name font, a bit larger since the serif runs small */
-.screen-caption p { color: var(--text-muted); font-size: 13px; max-width: 760px; }
-.screen-caption p + p { margin-top: 12px; }
-.project-meta { margin-top: 10px; font-size: 10px; color: var(--text-muted); text-transform: lowercase; }
-.project-links { flex: none; display: flex; gap: 6px; margin-left: -8px; }
-.project-links a { display: grid; place-items: center; width: 32px; height: 32px; color: var(--text); }
-.project-links a:hover { color: var(--accent); }
-.channels { flex: none; display: flex; align-items: center; height: 44px; gap: 2px; margin-left: -8px; color: var(--text-muted); }
-.channels a { display: grid; place-items: center; min-width: 28px; height: 44px; font-size: 26px; line-height: 1; }
-.channels .tick { position: relative; }
-.channels .tick::before { content: ''; width: 14px; height: 2px; border-radius: 1px; background: #ffffff30; transition: background .25s; }
-.channels .tick:hover::before { background: #ffffff70; }
-/* fixed 28px slots, so only the accent pill moves (motion layoutId) and nothing around it reflows */
-.channels .tick-active { position: absolute; left: 1px; top: 21px; width: 26px; height: 2px; border-radius: 1px; background: var(--accent); }
+.screen-caption {
+  position: relative;
+}
+h2 { font: 400 34px/1.12 var(--title-font); letter-spacing: -.03em; text-transform: lowercase; }
+.screen-caption p {
+  margin-top: 13px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #b6b2be;
+  text-wrap: pretty;
+}
+.bio p { margin-top: 0; font-size: 13px; line-height: 1.65; color: var(--text); }
+.bio p + p { margin-top: 13px; }
+.project-heading { display: flex; justify-content: space-between; align-items: center; gap: 13px; }
+.project-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px 21px;
+}
+.project-details p { flex-basis: 100%; }
+.project-meta {
+  --tech-gap: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--tech-gap);
+  list-style: none;
+  padding: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: .025em;
+  text-transform: lowercase;
+}
+.project-meta li { display: flex; align-items: center; }
+.project-meta a { display: flex; align-items: center; min-height: 44px; color: inherit; } /* full-height click target, like the links beside it */
+.project-meta :is(svg, img) { width: 17px; height: 17px; opacity: .8; transition: opacity .2s; }
+.project-meta a:hover :is(svg, img) { opacity: 1; } /* the site's usual brighten on hover */
+.project-links { display: flex; align-items: center; gap: 13px; }
+.project-links a { display: grid; place-items: center; min-width: 28px; min-height: 44px; color: var(--text); opacity: .8; transition: opacity .2s, color .2s; }
+.project-links a:hover { opacity: 1; color: var(--accent); }
+.channels { flex: none; display: flex; align-items: center; margin-right: -10px; color: var(--text-muted); }
+.channels a { display: grid; place-items: center; width: 30px; height: 44px; }
+.channels .dot { width: 16px; }
+.channels .dot::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #ffffff38; transition: background .2s; }
+.channels .dot:hover::before { background: #ffffff80; }
+.channels .dot[aria-current]::before { background: var(--accent); }
+.skill-detail h2 { display: flex; align-items: center; gap: 13px; }
+.skill-detail h2 svg { width: .75em; height: .75em; flex: none; }
+.skill-detail p { text-transform: lowercase; }
 
-.skill-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-width: 700px; }
-.skill-detail h2 { display: flex; align-items: center; gap: 12px; }
-.skill-detail h2 svg { width: .8em; height: .8em; flex: none; }
-.skill-detail p { margin-bottom: 14px; text-transform: lowercase; }
-
-.corner { position: absolute; right: 48px; bottom: 40px; height: 44px; display: flex; align-items: center; gap: 8px; } /* same bottom offset and height as the icons and arrows, so all three share a line */
+.corner { position: absolute; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: 8px; }
 .egg { width: 44px; height: 44px; cursor: grab; animation: frost-in .6s ease-out; }
 .egg:active { cursor: grabbing; }
-/* fixed bottom centre of the viewport; static and centred on phones */
 .webring { display: flex; align-items: center; gap: 4px; margin-left: 8px; } /* sits at the end of the icon row, so it shares their line */
 .webring a { display: grid; place-items: center; width: auto; min-width: 28px; height: 44px; } /* narrower than the round .social-links buttons; colour, fade and hover come from those */
-.webring img { display: block; width: 28px; height: 28px; }
+.webring img { display: block; width: 23px; height: 23px; }
 .webring a:has(img) { opacity: 1; } /* logo stays at full colour */
 .visits { color: var(--text-muted); font-size: 11px; letter-spacing: .04em; animation: frost-in .6s ease-out; } /* fades in since the count arrives late over the network */
 html:has(dialog[open]) { overflow: hidden; }
 .intro { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--bg); pointer-events: none; }
-.intro p { font: 400 clamp(40px, 7vw, 88px)/1 var(--title-font); letter-spacing: -.01em; }
-.intro em { color: var(--accent); }
+.intro.writing { animation: signature-out .75s cubic-bezier(.4,0,.2,1) 2.1s forwards; }
+.intro-name { position: relative; font-size: min(12vw, 12svh, 76px); line-height: .78; }
+.intro-name.anchored { position: fixed; margin: 0; }
+.intro-name .last-name i { font-style: normal; animation: frost-in .55s ease-out calc(.3s + var(--i) * .045s) both; }
+.intro svg { position: absolute; top: -.613em; left: -.152em; width: 5.2033em; z-index: 1; overflow: visible; } /* exact match to .first-name (2.23em) */
+.intro text { font: 150px 'Damselfly'; letter-spacing: normal; }
+.intro path {
+  fill: none;
+  stroke: white;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 12;
+  stroke-dasharray: 1;
+  animation: write-name .94s cubic-bezier(.3,.18,.68,.86) .08s both;
+}
+.intro .dot { animation: dot-in .3s cubic-bezier(.2,.8,.3,1) 1.02s both; }
+@keyframes dot-in { from { opacity: 0; stroke-width: 0; } to { opacity: 1; stroke-width: 12; } }
+@keyframes write-name {
+  0% { opacity: 0; stroke-dashoffset: 1; }
+  1% { opacity: 1; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes signature-out { to { opacity: 0; } }
 .image-preview { width: min(980px, calc(100% - 32px)); max-height: calc(100dvh - 48px); padding: 0; margin: auto; border: 0; border-radius: 22px; background: #15151aa6; backdrop-filter: blur(28px) saturate(1.5); box-shadow: 0 30px 80px #000a; color: var(--text); overflow: hidden; animation: preview-in .2s ease-out; }
 .image-preview::backdrop { background: #04040499; backdrop-filter: blur(14px); }
 @keyframes preview-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 .preview-body { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 14px; }
 .image-preview img { display: block; width: 100%; height: auto; max-height: calc(100dvh - 48px - 28px - 56px); object-fit: contain; border-radius: 12px; background: #050505; }
-.preview-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 0 6px 2px; font-size: 13px; text-transform: lowercase; }
-.preview-caption span:first-child { font: 500 15px/1.2 var(--display-font); letter-spacing: -.02em; }
+.preview-caption { display: flex; justify-content: space-between; align-items: baseline; gap: 13px; padding: 0 6px 2px; font-size: 13px; text-transform: lowercase; }
+.preview-caption span:first-child { font: 400 20px/1.1 var(--title-font); letter-spacing: -.02em; }
 .preview-caption span:last-child { color: var(--text-muted); font-size: 11px; }
 .preview-close { position: absolute; top: 26px; right: 26px; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #0a0a0e99; backdrop-filter: blur(14px); color: var(--text); transition: background .2s, color .2s, transform .2s; }
 .preview-close:hover, .preview-close:focus-visible { background: #0a0a0ecc; color: var(--accent); transform: scale(1.06); }
@@ -139,42 +342,58 @@ html:has(dialog[open]) { overflow: hidden; }
 .contrib-cell[data-level="1"] { background: var(--contrib-1); }.contrib-cell[data-level="2"] { background: var(--contrib-2); }.contrib-cell[data-level="3"] { background: var(--contrib-3); }.contrib-cell[data-level="4"] { background: var(--contrib-4); }
 .contrib-message { color: var(--text-muted); font-size: 13px; padding: 14px 0; }.contrib-message a { color: var(--accent); text-decoration: underline; }
 
-@media (max-height: 780px) and (min-width: 761px) {
-  .identity { padding: 36px 0 40px 12px; gap: 10px; } /* keep the 40px bottom so the icons stay on the arrows' line */
-  .experience ul { gap: 10px; }
-  .screen-caption .project-title, .skill-detail h2 { font-size: 28px; margin-bottom: 6px; }
-}
-@media (max-width: 1100px) {
-  .portfolio { padding: 0 0 0 24px; gap: 12px; grid-template-columns: 240px minmax(0, 1fr); }
-  h1 { font-size: 52px; }
+@media (min-width: 761px) {
+  .social-links a, .social-links button { width: min(36px, var(--cell) * .52); }
+  .webring a { width: min(26px, var(--cell) * .4); min-width: 0; }
+  .webring img { width: min(23px, var(--cell) * .36); height: auto; }
 }
 @media (max-width: 760px) {
-  .portfolio { height: auto; overflow: visible; padding: 32px 16px; grid-template-columns: 1fr; gap: 18px; }
-  .screen-panel { display: block; }
-  .identity { overflow: visible; margin-left: 0; padding: 0 8px; gap: 24px; }
-  h1 { font-size: clamp(54px, 15vw, 72px); }
-  h1 em br { display: none; }
-  .identity-bottom > nav { flex-direction: row; flex-wrap: wrap; gap: 4px 22px; }
-  .social-links { margin-top: 12px; margin-left: -12px; }
-  .corner { position: static; justify-content: flex-end; height: 32px; padding-right: 8px; }
+  .portfolio {
+    width: 100%;
+    height: auto;
+    min-height: 100svh;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 34px clamp(24px, 7.6vw, 44px);
+    margin: auto;
+    max-width: 560px;
+    gap: 34px;
+    overflow: clip;
+  }
+  .identity, .identity-bottom { display: contents; }
+  .signature { font-size: clamp(38px, 11.5vw, 60px); }
+  .first-name { margin-bottom: -.11em; }
+  .last-name span { display: inline; }
+  .identity-bottom > nav { position: static; flex-direction: row; order: -1; justify-content: flex-end; margin-bottom: 34px; gap: 26px; }
+  .identity-bottom > nav a { min-height: 44px; font-size: 14px; letter-spacing: .04em; }
+  .experience { order: 1; margin: 0; border-top: 1px solid var(--border); padding-top: 34px; }
+  .social-links { order: 2; margin: 0 -8px; }
+  .social-links a, .social-links button { width: clamp(36px, 11vw, 44px); }
+  .webring { margin-left: 4px; }
+  .webring a { width: 26px; min-width: 26px; }
+  .corner { position: static; justify-content: end; height: 26px; }
+  .corner:empty { display: none; }
   .preview-close { width: 44px; height: 44px; top: 22px; right: 22px; }
-  .screen-stage { flex: none; aspect-ratio: 4 / 3; }
-  /* same stage height as the photos, so the page never changes size between sections */
-  .screen-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .screen-stage { flex: none; aspect-ratio: 4 / 3; margin: 0; }
+  .screen-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
+  .clickable .screen-photo { object-fit: contain; }
   .screen-photo.in { animation: frost-in .22s ease-out; }
   .screen-photo.out { animation: frost-out .22s ease-out forwards; }
-  .glass-edge::after { display: none; } /* no black fade on phones */
-  /* progressive blur: four layers, each narrower and blurrier towards the photo edge */
-  .glass-edge i { --w: 20%; backdrop-filter: blur(1.5px); }
-  .glass-edge i:nth-child(2) { --w: 15%; backdrop-filter: blur(4px); }
-  .glass-edge i:nth-child(3) { --w: 10%; backdrop-filter: blur(9px); }
-  .glass-edge i:nth-child(4) { --w: 6%; backdrop-filter: blur(16px); }
-  .screen-stage > div.skill-grid { mask-image: none; } /* the desktop edge fade must not reach the icons */
+  .glass-edge { border-radius: 14px; overflow: hidden; }
+  .glass-edge i { --w: 12%; backdrop-filter: blur(1.5px); }
+  .glass-edge i + i { --w: 6%; backdrop-filter: blur(5px); }
+  .screen-stage > div.skill-grid { mask-image: none; }
   .skill-grid { animation: frost-in .22s ease-out; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 6px; align-content: center; justify-items: center; height: 100%; }
   .skill-grid button { display: grid; place-items: center; width: 100%; min-height: 56px; padding: 0; border: 0; background: none; }
   .skill-grid svg { width: 36px; height: 36px; transition: transform .2s ease; }
   .skill-grid button[aria-pressed='true'] svg { transform: scale(1.5); }
-  .screen-caption { height: 340px; padding: 18px 8px 0; }
+  .screen-caption { height: auto; padding: 34px 0 13px; }
+  [data-view="projects"] .screen-caption { padding-top: 10px; }
+  .project-heading { flex-direction: column-reverse; align-items: stretch; gap: 24px; }
+  .channels { margin-right: 0; justify-content: center; }
+  .channels a { width: 44px; }
+  .project-details { display: block; }
+  .project-meta { --tech-gap: 18px; margin-top: 22px; }
+  .project-links { margin-top: 10px; gap: 20px; }
 }
 @keyframes frost-in { from { opacity: 0; filter: blur(14px); } }
 @keyframes frost-out { to { opacity: 0; filter: blur(14px); } }

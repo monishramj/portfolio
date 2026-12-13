@@ -4,7 +4,7 @@ import { siPython, siCplusplus, siTypescript, siPytorch, siReact, siNextdotjs, s
 export const SKILLS = [
   { name: 'Python', icon: siPython, category: 'Language', detail: 'Research pipelines for clinical speech analysis and a chess move generator sustaining 140,000+ nodes per second.' },
   { name: 'C / C++', icon: siCplusplus, category: 'Language', detail: 'A 20 Hz multiplayer game server for up to 50 players, plus the embedded side of a haptic VR glove.' },
-  { name: 'TypeScript', icon: siTypescript, category: 'Language', detail: 'A production borrower portal with document uploads and application intake at Hill Mortgage Company.' },
+  { name: 'TypeScript', icon: siTypescript, category: 'Language', detail: 'A production borrower portal with document uploads and application intake.' },
   { name: 'PyTorch', icon: siPytorch, category: 'Machine learning', detail: 'A six-layer chess evaluator trained on 10 million+ positions and a diagnostic pipeline for aphasic speech.' },
   { name: 'React', icon: siReact, category: 'Frontend', detail: 'Production interfaces, including responsive layouts across 35+ components in a borrower portal.' },
   { name: 'Next.js', icon: siNextdotjs, category: 'Full stack', detail: 'A borrower portal connected to a legacy backend, with secure session state and document intake.' },

@@ -29,32 +29,37 @@ test('image-only TV, project carousel, skill tapes, history and mobile layout', 
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(page.locator('.screen-stage canvas')).toBeVisible();
   await expect(page.getByText('1,234 visits')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'experience' }).getByRole('listitem')).toHaveCount(4);
-  await expect(nav.getByRole('link', { name: 'about me', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('region', { name: 'experience' }).getByRole('listitem')).toHaveCount(3);
+  await expect(nav.getByRole('link', { name: 'me', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByText("hi! i'm monish - learning to code, bit by bit 🐌")).toBeVisible();
   await expect(page.getByText('love movies, sketching, and I have an origami collection.')).toBeVisible();
+  await expect(page.locator('h1 .first-name')).toHaveCSS('font-family', /Damselfly/);
+  await expect(page.locator('h1 .last-name')).toHaveCSS('font-family', /EB Garamond/);
+  await expect(page.locator('.bio')).toHaveCSS('font-family', /Epilogue/);
+  await expect(page.locator('h1 .last-name')).toHaveCSS('font-style', 'normal');
   await expect(page.locator('.screen-stage')).toHaveText('');
   await page.screenshot({ path: 'test-results/about-desktop.png' });
   await nav.getByRole('link', { name: 'projects', exact: true }).click();
-  const titles = ['MedVR Haptic Glove', 'Monkish', 'Passenger Princess', 'ESP32 DOOM'];
+  await expect(page.locator('.project-heading h2')).toHaveCSS('font-family', /EB Garamond/);
+  const titles = ['Campout', 'FlyBy', 'MedVR Haptic Glove', 'Monkish'];
   for (const title of titles) {
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.getByRole('img', { name: `tv showing ${title}`, exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'source ↗', exact: true })).toHaveAttribute('href', /github.com/);
-    if (title === 'Passenger Princess') await expect(page.getByRole('link', { name: 'devpost ↗', exact: true })).toHaveAttribute('href', /devpost.com/);
+    await expect(page.getByRole('link', { name: 'source on github', exact: true })).toHaveAttribute('href', /github.com/);
+    if (title === 'FlyBy') await expect(page.getByRole('link', { name: 'devpost', exact: true })).toHaveAttribute('href', /devpost.com/);
     await page.getByRole('link', { name: 'next project', exact: true }).click();
   }
   await expect(page.getByRole('heading', { name: titles[0], exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'previous project', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'ESP32 DOOM', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Monkish', exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'ESP32 DOOM', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Monkish', exact: true })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: titles[0], exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'enlarge image' }).focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'MedVR Haptic Glove image preview' })).toBeVisible();
+  await page.locator('.screen-stage').click();
+  await expect(page.getByRole('dialog', { name: 'Campout image preview' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'enlarge image' })).toBeFocused();
+  await expect(page.getByRole('dialog', { name: 'Campout image preview' })).toBeHidden();
   await nav.getByRole('link', { name: 'skills', exact: true }).click();
   await expect(page.getByRole('group', { name: 'skills' }).getByRole('button')).toHaveCount(10);
   await page.getByRole('button', { name: 'PyTorch', exact: true }).focus();
@@ -68,12 +73,12 @@ test('image-only TV, project carousel, skill tapes, history and mobile layout', 
   await expect(page.getByRole('link', { name: /résumé/i })).toHaveAttribute('href', /resume.pdf$/);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const name of ['about me', 'projects', 'skills']) {
+    for (const name of ['me', 'projects', 'skills']) {
       await nav.getByRole('link', { name, exact: true }).click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       if (name === 'skills') {
         await page.getByRole('button', { name: 'Docker', exact: true }).focus();
-  await page.keyboard.press('Enter');
+        await page.keyboard.press('Enter');
         await expect(page.locator('.skill-detail')).toContainText('Container tooling');
       }
       if (width === 390 && ['projects', 'skills'].includes(name)) await page.screenshot({ path: `test-results/${name}-mobile.png`, fullPage: true });
@@ -84,12 +89,12 @@ test('image-only TV, project carousel, skill tapes, history and mobile layout', 
   await expect(page.getByRole('status').filter({ hasText: 'email copied' })).toHaveCount(1);
   await expect(page.getByText('copied email!')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('mrameshj@purdue.edu');
-  await page.goto('http://127.0.0.1:5173/#/?channel=esp32-doom');
-  await expect(page.getByRole('heading', { name: 'ESP32 DOOM', exact: true })).toBeVisible();
+  await page.goto('http://127.0.0.1:5173/#/?channel=monkish');
+  await expect(page.getByRole('heading', { name: 'Monkish', exact: true })).toBeVisible();
   await page.goto('http://127.0.0.1:5173/#/projects');
   await expect(page.getByRole('heading', { name: titles[0], exact: true })).toBeVisible();
   await page.goto('http://127.0.0.1:5173/#/?view=unknown');
-  await expect(nav.getByRole('link', { name: 'about me', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'me', exact: true })).toHaveAttribute('aria-current', 'page');
   expect(errors).toEqual([]);
 });
 
@@ -98,12 +103,11 @@ test('project carousel remains usable when the TV model cannot load', async ({ p
   await page.goto('http://127.0.0.1:5173/');
   await expect(page.locator('.screen-fallback')).toBeVisible();
   await page.getByRole('link', { name: 'projects', exact: true }).click();
-  await expect(page.locator('.screen-fallback')).toHaveAttribute('src', /vrglove.jpg$/);
+  await expect(page.locator('.screen-fallback')).toHaveAttribute('src', /campout.png$/);
   await page.getByRole('link', { name: 'next project', exact: true }).click();
-  await expect(page.locator('.screen-fallback')).toHaveAttribute('src', /chess_eval.png$/);
-  await page.getByRole('button', { name: 'enlarge image' }).focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Monkish image preview' })).toBeVisible();
+  await expect(page.locator('.screen-fallback')).toHaveAttribute('src', /flyby.png$/);
+  await page.locator('.screen-stage').click();
+  await expect(page.getByRole('dialog', { name: 'FlyBy image preview' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'skills', exact: true }).click();
   await page.getByRole('button', { name: 'Python', exact: true }).focus();
@@ -111,22 +115,36 @@ test('project carousel remains usable when the TV model cannot load', async ({ p
   await expect(page.locator('.skill-detail')).toContainText('140,000+');
 });
 
-test.describe('automatic carousel', () => {
+test.describe('desktop motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
-  test('moves to the next project on its own and pauses while hovered', async ({ page }) => {
-    test.setTimeout(30000);
-    await page.route('**/abacus.jasoncameron.dev/**', route => route.fulfill({ json: { value: 1 } }));
-    await page.goto('http://127.0.0.1:5173/#/?view=projects&channel=medvr-haptic-glove');
-    await expect(page.getByRole('heading', { name: 'MedVR Haptic Glove', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Monkish', exact: true })).toBeVisible({ timeout: 5000 });
-    await page.mouse.move(900, 300); // over the stage: the timer stops
-    await page.waitForTimeout(4500); // more than two intervals
-    await expect(page.getByRole('heading', { name: 'Monkish', exact: true })).toBeVisible();
-    await page.mouse.move(5, 5); // pointer leaves: it carries on
-    await expect(page.getByRole('heading', { name: 'Passenger Princess', exact: true })).toBeVisible({ timeout: 5000 });
-    await page.mouse.move(900, 740); // over the caption below the TV: only the TV stage pauses it
-    await expect(page.getByRole('heading', { name: 'ESP32 DOOM', exact: true })).toBeVisible({ timeout: 5000 });
+  test('the carousel pauses while reading the caption or inspecting the TV', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('http://127.0.0.1:5173/#/?view=projects');
+    await expect(page.locator('.screen-stage:not(.booting)')).toBeVisible({ timeout: 15000 });
+    const title = page.locator('.project-heading h2');
+    for (const selector of ['.screen-stage', '.project-details p']) {
+      await page.locator(selector).hover();
+      await page.clock.fastForward(10000);
+      await expect(title).toHaveText('Campout');
+    }
+    await page.mouse.move(5, 5);
+    await page.clock.fastForward(10000);
+    await expect(title).toHaveText('FlyBy');
+  });
+
+  test('a mouse still moves the TV on a laptop with a touchscreen', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 }));
+    await page.goto('http://127.0.0.1:5173/');
+    const tv = page.locator('.screen-stage:not(.booting) canvas');
+    await expect(tv).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('.intro')).toHaveCount(0);
+    await page.mouse.move(20, 20);
+    // Wait for power-on and easing to finish, then compare the TV alone.
+    await page.waitForTimeout(1200);
+    const before = await tv.screenshot();
+    await page.mouse.move(1150, 620);
+    await expect.poll(async () => (await tv.screenshot()).equals(before)).toBe(false);
   });
 });
 
@@ -152,9 +170,9 @@ test('phones get photos and an icon grid, no 3D TV', async ({ page }) => {
   await page.goto('http://127.0.0.1:5173/');
   await expect(page.locator('.screen-photo.in')).toBeVisible();
   await page.getByRole('link', { name: 'projects', exact: true }).click();
-  await expect(page.locator('.screen-photo.in')).toHaveAttribute('src', /vrglove.jpg$/);
+  await expect(page.locator('.screen-photo.in')).toHaveAttribute('src', /campout.png$/);
   await page.getByRole('link', { name: 'next project', exact: true }).click();
-  await expect(page.locator('.screen-photo.in')).toHaveAttribute('src', /chess_eval.png$/);
+  await expect(page.locator('.screen-photo.in')).toHaveAttribute('src', /flyby.png$/);
   await page.getByRole('link', { name: 'skills', exact: true }).click();
   await expect(page.locator('.skill-grid button')).toHaveCount(10);
   await expect(page.locator('.screen-photo, .glass-edge')).toHaveCount(0); // nothing of the photo is left behind the icons

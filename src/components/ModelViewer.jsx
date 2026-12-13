@@ -10,10 +10,8 @@ const deg2rad = d => (d * Math.PI) / 180;
 const ROTATE_SPEED = 0.005;
 const INERTIA = 0.925;
 const DECIDE = 8;
-const PARALLAX_MAG = 0.015;
-const PARALLAX_EASE = 0.12;
-const HOVER_MAG = deg2rad(2);
-const HOVER_EASE = 0.15;
+const PARALLAX_MAG = 0.022;
+const HOVER_MAG = deg2rad(3.5);
 
 const Loader = ({ placeholderSrc }) => {
   const { progress, active } = useProgress();
@@ -276,7 +274,7 @@ const ModelInner = ({
       const f = focus(boundsRef.current);
       center = new THREE.Vector3(0, (f.top + f.bottom) / 2, 0);
       lift = f.lift || 0;
-      dist = Math.max(f.top - f.bottom, f.width / camera.aspect) * 1.4 / (2 * tanHalf);
+      dist = Math.max(f.top - f.bottom, f.width / camera.aspect) * 1.21 / (2 * tanHalf);
     } else {
       const box = screenBoxRef.current ?? new THREE.Box3().setFromObject(screenMeshRef.current);
       const size = box.getSize(new THREE.Vector3());
@@ -338,10 +336,25 @@ const ModelInner = ({
     const key = `${screenTextureSrc}|${screenTextureFit}|${screenTextureFocus ?? ''}`;
     let apply;
     let cancelled = false;
+    const cancel = () => {
+      cancelled = true;
+      // A quick return to the current picture has no swap callback. In that
+      // case both `apply` and a finished dip's optional `pending` are undefined.
+      if (apply && dip.current?.pending === apply) dip.current.pending = null;
+    };
     // hand a finished texture to the screen: first picture fades up, later ones dim, swap, brighten
     const show = tex => {
       const m = screenMat.current;
-      if (!m || m.map === tex) return;
+      if (!m) return;
+      // Switching back before the dip finishes keeps the same texture. Bring
+      // it back up immediately instead of waiting forever for a pending swap.
+      if (m.map === tex) {
+        if (dip.current?.phase === 'out') {
+          dip.current = { phase: 'in', t: 0, start: m.color.r };
+          invalidate();
+        }
+        return;
+      }
       apply = () => { m.map = tex; m.needsUpdate = true; };
       if (!screenDip) { apply(); m.color.setScalar(1); }
       else if (!m.map) { // first picture: the screen stays dark and collapsed until the TV powers on
@@ -353,7 +366,7 @@ const ModelInner = ({
       invalidate();
     };
     const cached = texCache.current.get(key);
-    if (cached) { show(cached); return () => { if (dip.current?.pending === apply) dip.current.pending = null; }; }
+    if (cached) { show(cached); return cancel; }
     const img = new Image();
     img.onload = () => {
       if (cancelled) return;
@@ -436,10 +449,7 @@ const ModelInner = ({
       show(tex);
     };
     img.src = screenTextureSrc;
-    return () => {
-      cancelled = true;
-      if (dip.current?.pending === apply) dip.current.pending = null;
-    };
+    return cancel;
   }, [screenTextureSrc, screenTextureFit, screenTextureFocus, screenDip, content, setScreenScale, startPower]);
 
   useEffect(() => {
@@ -534,8 +544,10 @@ const ModelInner = ({
   }, [gl, enableManualRotation, enableManualZoom, minZoom, maxZoom]);
 
   useEffect(() => {
-    if (isTouch) return;
-    const mm = e => {
+    // Touch-capable laptops can also have a mouse or trackpad. Use the event's
+    // pointer type, even if the browser reports a coarse primary input.
+    if (!enableMouseParallax && !enableHoverRotation) return;
+    const move = e => {
       if (e.pointerType !== 'mouse') return;
       const nx = (e.clientX / window.innerWidth) * 2 - 1;
       const ny = (e.clientY / window.innerHeight) * 2 - 1;
@@ -543,8 +555,20 @@ const ModelInner = ({
       if (enableHoverRotation) tHov.current = { x: ny * HOVER_MAG, y: nx * HOVER_MAG };
       invalidate();
     };
-    window.addEventListener('pointermove', mm);
-    return () => window.removeEventListener('pointermove', mm);
+    const recenter = () => {
+      tPar.current = { x: 0, y: 0 };
+      tHov.current = { x: 0, y: 0 };
+      invalidate();
+    };
+    window.addEventListener('pointermove', move, { passive: true });
+    document.documentElement.addEventListener('pointerleave', recenter);
+    window.addEventListener('blur', recenter);
+    return () => {
+      window.removeEventListener('pointermove', move);
+      document.documentElement.removeEventListener('pointerleave', recenter);
+      window.removeEventListener('blur', recenter);
+      recenter();
+    };
   }, [enableMouseParallax, enableHoverRotation]);
 
   useFrame((_, rawDt) => {
@@ -583,7 +607,7 @@ const ModelInner = ({
 
     const ft = focusTarget.current, fc = focusCur.current;
     if (ft && fc) {
-      const k = 1 - Math.exp(-dt * 4.5);
+      const k = 1 - Math.exp(-dt * 3.2); // slower glide between screen and shelf
       pivot.lerp(ft.center, k);
       fc.dist += (ft.dist - fc.dist) * k;
       fc.lift += (ft.lift - fc.lift) * k;
@@ -591,11 +615,14 @@ const ModelInner = ({
       camera.lookAt(pivot);
     }
 
-    cPar.current.x += (tPar.current.x - cPar.current.x) * PARALLAX_EASE;
-    cPar.current.y += (tPar.current.y - cPar.current.y) * PARALLAX_EASE;
+    // Keep the response consistent on 60 Hz and high refresh rate displays.
+    const slide = 1 - Math.exp(-dt * 8);
+    const tilt = 1 - Math.exp(-dt * 10);
+    cPar.current.x += (tPar.current.x - cPar.current.x) * slide;
+    cPar.current.y += (tPar.current.y - cPar.current.y) * slide;
     const phx = cHov.current.x, phy = cHov.current.y;
-    cHov.current.x += (tHov.current.x - cHov.current.x) * HOVER_EASE;
-    cHov.current.y += (tHov.current.y - cHov.current.y) * HOVER_EASE;
+    cHov.current.x += (tHov.current.x - cHov.current.x) * tilt;
+    cHov.current.y += (tHov.current.y - cHov.current.y) * tilt;
 
     // Project world origin to NDC, nudge by parallax offset, unproject back — zero allocations
     _ndcTmp.current.set(0, 0, 0).project(camera);
