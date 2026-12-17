@@ -9,6 +9,19 @@ const penStroke = 'M5 -33 L-9 -9 Q29 -49 15 -17 C56 -61 23 -11 62 -23 L70 -27 C8
 let markWritten;
 // eslint-disable-next-line react-refresh/only-export-components -- one shared promise, fine to full-reload on edit
 export const nameWritten = new Promise(resolve => { markWritten = resolve; });
+// The page's own entrance (the purple circle rising, the text blurring in) waits for the .entered class; see index.css.
+// Each block's delay grows with its distance from the written name, so the text follows the cover's radial lift.
+const ENTERING = '.experience li, .identity-bottom > nav, .social-links, .screen-caption, .corner'; // same list as text-in in index.css
+const enter = (ox = 0, oy = 0) => {
+  if (document.documentElement.classList.contains('entered')) return; // once: re-timing mid-animation makes items blink
+  const far = Math.hypot(innerWidth, innerHeight);
+  document.querySelectorAll(ENTERING).forEach(el => {
+    const r = el.getBoundingClientRect(); // nearest edge, where the opening reaches it first
+    const d = Math.hypot(Math.max(r.left - ox, 0, ox - r.right), Math.max(r.top - oy, 0, oy - r.bottom));
+    el.style.setProperty('--d', `${(d / far * .8).toFixed(3)}s`);
+  });
+  document.documentElement.classList.add('entered');
+};
 
 export default function Intro() {
   const reduced = useReducedMotion();
@@ -32,24 +45,27 @@ export default function Intro() {
       const h1 = document.querySelector('.signature h1');
       if (!h1) return setAnchor(null);
       const { left, top } = h1.getBoundingClientRect();
-      setAnchor({ left, top, fontSize: getComputedStyle(h1).fontSize });
+      const name = h1.querySelector('.first-name').getBoundingClientRect(); // the cover opens outward from the written name
+      const ox = name.left + name.width / 2, oy = name.top + name.height / 2;
+      setAnchor({ left, top, fontSize: getComputedStyle(h1).fontSize, ox, oy, origin: { '--ox': `${ox}px`, '--oy': `${oy}px` } });
     };
     sync();
     window.addEventListener('resize', sync);
     return () => window.removeEventListener('resize', sync);
   }, [phase]);
 
-  useEffect(() => { if (reduced || phase === 'done') markWritten(); }, [reduced, phase]);
+  useEffect(() => { if (reduced || phase === 'done') { markWritten(); enter(); } }, [reduced, phase]);
 
   if (reduced || phase === 'done') return null;
   return (
-    <div className={`intro ${phase}`} aria-hidden="true"
+    <div className={`intro ${phase}`} aria-hidden="true" style={anchor?.origin}
+      onAnimationStart={event => { if (event.animationName === 'signature-out') enter(anchor?.ox, anchor?.oy); }} // the page comes in as the cover lifts
       onAnimationEnd={event => {
         if (event.animationName === 'write-name') markWritten();
         if (event.target === event.currentTarget) setPhase('done');
       }}>
       {phase === 'writing' && (
-        <div className={`intro-name ${anchor ? 'anchored' : ''}`} style={anchor ?? undefined}>
+        <div className={`intro-name ${anchor ? 'anchored' : ''}`} style={anchor ? { left: anchor.left, top: anchor.top, fontSize: anchor.fontSize } : undefined}>
           <svg viewBox="-20 -105 350 130">
             <mask id="pen-monish" maskUnits="userSpaceOnUse" x="-20" y="-105" width="350" height="130">
               <path d={penStroke} pathLength="1" />

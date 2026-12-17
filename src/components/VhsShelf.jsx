@@ -10,6 +10,19 @@ const CREAM = '#b3bba2', RIM = '#514847', INK = '#1a1a1c';
 const SPINE_W = 24, SPINE_H = 150; // ~1:6.2, drawn at this size and never smoothed
 const DIM = 0.78; // the cubby is a bit darker than the open table: scales colour and sky reflection
 
+// Soft dark blob laid on the shelf floor under each tape: the cubby sits in the mid shelf's shadow, so the real
+// shadow map can't ground the tapes there. Strongest at the centre, fading to nothing at the edges.
+const contact = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const r = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+  r.addColorStop(0, 'rgba(0,0,0,1)'); r.addColorStop(0.5, 'rgba(0,0,0,.55)'); r.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const contactMat = new THREE.MeshBasicMaterial({ map: contact, transparent: true, depthWrite: false, opacity: 0.45, color: 'black' });
+
 // Text rasterised big, then reduced to a 1-bit mask so it stays crisp at pixel size.
 function textMask(text, len, thick) {
   const k = 6;
@@ -140,12 +153,18 @@ function Tape({ skill, index, selected, active, onSelect, l, plastic, side, glos
 
   // leaning tapes pivot on their bottom-left corner, upright ones on their bottom centre
   return (
-    <group ref={group} position={[slot.x, l.floorTop, slot.z]} rotation={[slot.pitch, slot.yaw, slot.tilt]} {...handlers}>
-      <mesh castShadow receiveShadow position={[slot.lean ? l.tapeW / 2 : 0, l.tapeH / 2, 0]}>
-        <boxGeometry args={[l.tapeW, l.tapeH, l.tapeD]} />
-        {[side, side, plastic, plastic].map((m, i) => <primitive key={i} object={m} attach={`material-${i}`} />)}
-        <meshStandardMaterial attach="material-4" map={spine} {...gloss} />
-        <primitive object={plastic} attach="material-5" />
+    <group ref={group} position={[slot.x, l.floorTop, slot.z]} {...handlers}>
+      <group rotation={[slot.pitch, slot.yaw, slot.tilt]}>
+        <mesh castShadow receiveShadow position={[slot.lean ? l.tapeW / 2 : 0, l.tapeH / 2, 0]}>
+          <boxGeometry args={[l.tapeW, l.tapeH, l.tapeD]} />
+          {[side, side, plastic, plastic].map((m, i) => <primitive key={i} object={m} attach={`material-${i}`} />)}
+          <meshStandardMaterial attach="material-4" map={spine} {...gloss} />
+          <primitive object={plastic} attach="material-5" />
+        </mesh>
+      </group>
+      {/* contact shadow: stays flat on the floor and slides out with the tape */}
+      <mesh material={contactMat} rotation-x={-Math.PI / 2} position={[slot.lean ? l.tapeW / 2 - l.tapeH * Math.sin(slot.tilt) * 0.15 : 0, 0.0015, 0]} raycast={() => null}>
+        <planeGeometry args={[l.tapeW * (slot.lean ? 3 : 2.6), l.tapeD * 1.7]} />
       </mesh>
     </group>
   );
@@ -189,6 +208,10 @@ export default function VhsShelf({ bounds, skills, selected, active, onSelect })
   return (
     <group>
       <Cubby l={l} material={m} />
+      {/* one long soft shadow under the whole row, so the tapes sit in the shelf rather than on it */}
+      <mesh material={contactMat} rotation-x={-Math.PI / 2} position={[l.cx, l.floorTop + 0.001, l.cz + l.tapeD * 0.1]} raycast={() => null}>
+        <planeGeometry args={[l.innerW * 0.95, l.tapeD * 2.2]} />
+      </mesh>
       {skills.map((skill, i) => (
         <Tape key={skill.name} skill={skill} index={i} selected={selected === i} active={active} onSelect={onSelect} l={l} plastic={plastic} side={side} gloss={gloss} />
       ))}

@@ -1,9 +1,9 @@
 // Shelf and tape geometry in the TV's normalised units. The shelf is a small cubby (floor, back,
 // sides) built inside the lower compartment of the model's own table, just under its mid shelf.
-export const COUNT = 10;
+export const COUNT = 9;
 const SLAB = 0.068; // bottom slab's share of the table height (measured from the GLB: 0.16 of 2.36)
 const BOARD = 0.022;
-const UPRIGHT = 6; // the rest lean left against the last upright one, resting on each other
+const UPRIGHT = 5; // the rest lean left against the last upright one, resting on each other
 const LEAN = 10 * Math.PI / 180;
 const NOISE = 0.55; // overall strength of the hand-shelved look; 1 was too much, 0 is ruler-straight
 const WOBBLE = [0.011, -0.013, 0.006, 0.014, -0.009, 0.012].map(v => v * NOISE); // side-to-side roll of the upright ones, in radians
@@ -31,15 +31,14 @@ export function layout(b) {
   for (let i = 0; i < UPRIGHT; i++) { slots.push({ x: x + tapeW / 2, tilt: WOBBLE[i], yaw: YAW[i], pitch: PITCH[i] }); x += tapeW + gap; }
   let xl = x - gap + tapeH * Math.sin(LEAN) + 0.002; // bottom-left corner: top-left corner touches the last upright tape
   for (let i = UPRIGHT; i < COUNT; i++) { slots.push({ x: xl, tilt: LEAN, lean: true, yaw: YAW[i] * 0.4, pitch: PITCH[i] }); xl += tapeW / Math.cos(LEAN) + 0.0015; }
-  const right = Math.max(...slots.map(s => s.x + (s.lean ? tapeW * Math.cos(LEAN) : tapeW / 2)));
-  const shift = cx - right / 2; // slots start at x=0 on the left edge, so centre the span on the table
+  const wall = innerW / 2 - 0.014; // side boards' inner faces, either side of cx
+  const shift = cx - wall + 0.004; // slots start at x=0 on the left edge: push the row against the left wall
   slots.forEach((s, i) => { s.x += shift; s.z = cz + ZJITTER[i]; });
-
   return { tapeW, tapeH, tapeD, floorTop, ceiling, cx, cz, innerW, board: BOARD, depth: (z1 - z0) * 0.92, slots, top: y1, bottom: y0, width: x1 - x0 };
 }
 
 // Camera frame for the skills view: the table, with spare room below so the bottom fade doesn't eat the floor.
 export const shelfFrame = b => {
   const l = layout(b);
-  return { top: l.top + 0.04, bottom: l.bottom - 0.1, width: l.width * 1.35, lift: 0.16 };
+  return { top: l.top + 0.04, bottom: l.bottom - 0.1, width: l.width * 1.35, lift: 0.26 };
 };

@@ -15,7 +15,13 @@
 @property --fade-x { syntax: '<percentage>'; inherits: true; initial-value: 20%; }
 @property --fade-y { syntax: '<percentage>'; inherits: true; initial-value: 17%; }
 #root { overflow-x: clip; } /* the TV stage's transparent fade runs past the window on narrow screens */
-body { background: var(--bg); color: var(--text); font: 300 14px/1.65 var(--body-font); min-height: 100vh; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body {
+  /* Dithered gradient (body::before): one purple disc rising from the bottom centre, its fade drawn as scattered dots
+     (noise thresholded against the gradient), so the rest of the page stays plain black. It stays below the TV stage,
+     whose edge blur would smear the dots into a smooth patch. */
+  background: var(--bg);
+  color: var(--text); font: 300 14px/1.65 var(--body-font); min-height: 100vh; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+body::before { content: ''; position: fixed; inset: 0; z-index: -3; pointer-events: none; opacity: .5; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3ClinearGradient id='u' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fff' stop-opacity='0'/%3E%3Cstop offset='.55' stop-color='%23fff'/%3E%3C/linearGradient%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 -.5' result='n'/%3E%3CfeComposite in='SourceGraphic' in2='n' operator='arithmetic' k2='1' k3='-1' k4='.49'/%3E%3CfeComponentTransfer result='dots'%3E%3CfeFuncA type='discrete' tableValues='0 1'/%3E%3C/feComponentTransfer%3E%3CfeFlood flood-color='%23c2a7de' flood-opacity='.3'/%3E%3CfeComposite in2='dots' operator='in'/%3E%3C/filter%3E%3Cg filter='url(%23g)'%3E%3Ccircle cx='50%25' cy='112%25' r='40%25' fill='url(%23u)'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; cursor: pointer; color: inherit; }
 a, button { touch-action: manipulation; transition: color .2s, background .2s; }
@@ -44,7 +50,7 @@ h1, .intro-name { font: 400 1em/.86 var(--title-font); letter-spacing: -.035em; 
   z-index: 1; /* the script draws over the last name where they overlap */
 }
 .last-name { color: var(--accent); }
-h1 { line-height: .78; } /* ramesh / jayakumar sit a little tighter */
+h1 { line-height: .7; } /* ramesh / jayakumar sit a little tighter */
 .last-name span { display: block; }
 .identity-note { font-size: 13px; margin-top: 21px; color: var(--text-muted); letter-spacing: .035em; }
 .experience ul { list-style: none; padding: 0; display: grid; gap: 21px; text-transform: lowercase; }
@@ -58,20 +64,23 @@ h1 { line-height: .78; } /* ramesh / jayakumar sit a little tighter */
   transition: transform .28s cubic-bezier(.2,.8,.2,1);
 }
 .identity-bottom > nav a {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   min-height: 28px;
   font-size: 12.5px;
   letter-spacing: .08em;
   padding: 0 13px 0 5px;
   margin-left: -5px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--text-muted);
-  transition: color .2s ease;
+  transition: color .2s ease, font-weight .28s cubic-bezier(.2,.8,.2,1), letter-spacing .28s cubic-bezier(.2,.8,.2,1);
 }
+/* An invisible, zero-height bold copy of each label reserves its current-state width, and every link stretches to the
+   nav's width: the highlight and the click targets are one size, whichever section is current. */
+.identity-bottom > nav a::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; font-weight: 800; letter-spacing: .11em; }
 .identity-bottom > nav a:hover { color: var(--accent); }
-.identity-bottom > nav a[aria-current] { color: var(--bg); }
+.identity-bottom > nav a[aria-current] { color: var(--bg); font-weight: 800; letter-spacing: .11em; } /* the current section firms up as the highlight arrives */
 
 .social-links { display: flex; flex-wrap: wrap; align-items: center; width: fit-content; margin-left: -15px; }
 .social-links a, .social-links button { display: grid; place-items: center; width: 36px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); opacity: .75; }
@@ -107,39 +116,58 @@ h1 { line-height: .78; } /* ramesh / jayakumar sit a little tighter */
 }
 .glass-edge { position: absolute; inset: 0; pointer-events: none; }
 .glass-edge i {
-  position: absolute;
-  inset: 0;
-  --w: 18%; /* every band stays outside the TV (it starts ~20% in), or it looks hazy */
-  backdrop-filter: blur(6px);
-  /* blur is strongest near the edge (so nothing sharp shows out there) and only fades in the last few percent */
+  position: absolute; inset: 0; --w: 40%; backdrop-filter: blur(3px);
+  /* eased in over the first 6% so the blur never switches on at the stage border (a full-strength blur there re-lights the faded edge as a visible line) */
   --edge: transparent, black 6%, transparent var(--w), transparent calc(100% - var(--w)), black 94%, transparent;
-  mask-image: linear-gradient(90deg, var(--edge)), linear-gradient(var(--edge));
+  /* the two band masks add together, so the side bands would run at full strength right up to the top and bottom border: fade the sum out at all four borders */
+  --rim: transparent, black 7%, black 93%, transparent;
+  mask-image: linear-gradient(90deg, var(--rim)), linear-gradient(var(--rim)), linear-gradient(90deg, var(--edge)), linear-gradient(var(--edge));
+  mask-composite: intersect, intersect, add, add;
 }
-.glass-edge i + i { --w: 13%; backdrop-filter: blur(24px); }
+.glass-edge i:nth-child(2) { --w: 32%; backdrop-filter: blur(9px); }
+.glass-edge i:nth-child(3) { --w: 24%; backdrop-filter: blur(18px); }
+.glass-edge i:nth-child(4) { --w: 15%; backdrop-filter: blur(28px) saturate(1.35); }
 @media (min-width: 761px) {
   /* 13 × 8 Fibonacci rectangle centered in the viewport; elements anchor to each square's borders. */
   :root {
     --cell: round(down, clamp(48px, min(88vw / 13, 84svh / 8), 86px), 1px);
     --edge-pad: 12px;
   }
-  body {
-    background-image: linear-gradient(90deg, #ffffff04 1px, transparent 1px), linear-gradient(#ffffff04 1px, transparent 1px);
-    background-size: var(--cell) var(--cell);
-    background-position: 50% calc(50% + var(--cell) / 2);
-  }
   #root {
     min-height: 100svh;
     display: grid;
-    place-items: center;
+    overflow: clip; /* the grid layer below runs past the viewport; clip it without making a scroll area */
   }
   .portfolio {
     width: calc(13 * var(--cell));
     height: calc(8 * var(--cell));
+    /* snapped to whole pixels so every line below lands on a pixel instead of straddling two */
+    justify-self: start;
+    align-self: start;
+    margin-left: round(down, calc((100% - 13 * var(--cell)) / 2), 1px);
+    margin-top: round(down, calc((100svh - 8 * var(--cell)) / 2), 1px);
     grid-template-columns: calc(5 * var(--cell)) minmax(0, 1fr);
     grid-template-rows: calc(8 * var(--cell));
   }
+  /* The page-wide grid, anchored to the rectangle's corner so its lines run straight on into the rectangle's. Drawn as a
+     mask over one flat colour, so crossings are no brighter than the lines (two background gradients would add up there),
+     and cut out where the rectangle is (its own lines are in .golden), so nothing is ever drawn twice. The hole is 1px
+     larger than the rectangle so its right and bottom border lines are .golden's alone. */
+  .portfolio::before {
+    content: '';
+    position: absolute;
+    inset: -100vmax;
+    z-index: -2;
+    background: #ffffff04;
+    mask: linear-gradient(90deg, #000 1px, transparent 1px) 100vmax 100vmax / var(--cell) var(--cell),
+          linear-gradient(#000 1px, transparent 1px) 100vmax 100vmax / var(--cell) var(--cell); /* layers add: a crossing is just 1 */
+    --x0: 100vmax; --y0: 100vmax; --x1: calc(100vmax + 13 * var(--cell) + 1px); --y1: calc(100vmax + 8 * var(--cell) + 1px);
+    clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--x0) var(--y0), var(--x1) var(--y0), var(--x1) var(--y1), var(--x0) var(--y1), var(--x0) var(--y0));
+    pointer-events: none;
+  }
   .golden {
     position: absolute;
+    transform: translate(.5px, .5px); /* a 1px stroke centred on a whole pixel straddles two; this lands it on one, matching the grid lines */
     inset: 0;
     width: 100%;
     height: 100%;
@@ -147,10 +175,15 @@ h1 { line-height: .78; } /* ramesh / jayakumar sit a little tighter */
     overflow: visible;
     z-index: -1;
     fill: none;
-    stroke: #ffffff07;
+    stroke: #fff;
   }
+  /* Cells, squares and spiral share one group with one opacity, every stroke opaque inside it: where they overlap (each
+     crossing, each square edge on a cell line, each point where the spiral touches a line) the top stroke simply wins,
+     so nothing gets brighter or thicker there. Effective strengths: cells ~#ffffff09, squares and border ~#ffffff14. */
+  .golden g { opacity: .08; }
   .golden path { vector-effect: non-scaling-stroke; stroke-width: 1; }
-  .golden-spiral { stroke: #c2a7de18; }
+  .golden-cells { stroke: #737373; }
+  .golden-spiral { stroke: #c2a7de; }
 
   .identity {
     display: grid;
@@ -185,8 +218,6 @@ h1 { line-height: .78; } /* ramesh / jayakumar sit a little tighter */
   }
   /* Confine the glass blur to the canvas so the spiral stays continuous behind it. */
   .screen-stage { margin: 0; width: 100%; height: 100%; min-height: 0; overflow: hidden; clip-path: inset(0); }
-  .glass-edge i { --w: 14%; }
-  .glass-edge i + i { --w: 8%; }
   .screen-caption {
     min-height: 0;
     padding: 6px var(--edge-pad) 0 calc(var(--edge-pad) + 4px);
@@ -205,7 +236,8 @@ h1 { line-height: .78; } /* ramesh / jayakumar sit a little tighter */
     margin-top: 4px;
   }
   .screen-caption .project-details p, .screen-caption .skill-detail p, .screen-caption .bio p { font-size: min(12px, var(--cell) * .18); line-height: 1.55; }
-  .screen-caption .project-details p { grid-column: 1 / -1; margin: 0; }
+  .project-desc { grid-column: 1 / -1; }
+  .screen-caption .project-details p { margin: 0; }
   .visits { font-size: 10px; }
   .bio { padding-top: 14px; }
   .bio p + p { margin-top: 8px; }
@@ -221,7 +253,7 @@ h1 { line-height: .78; } /* ramesh / jayakumar sit a little tighter */
     mask-composite: intersect;
   }
 }
-.low-end .glass-edge i + i { display: none; }
+.low-end .glass-edge i:nth-child(n+3) { display: none; } /* every backdrop-filter is re-blurred whenever the canvas underneath changes */
 .low-end .image-preview { backdrop-filter: none; background: #15151af2; }
 .low-end .image-preview::backdrop { backdrop-filter: none; background: #040404d9; }
 .low-end .preview-close, .low-end .sr-only:focus-visible, .low-end .copy-toast { backdrop-filter: none; }
@@ -248,7 +280,9 @@ h2 { font: 400 34px/1.12 var(--title-font); letter-spacing: -.03em; text-transfo
   justify-content: space-between;
   gap: 13px 21px;
 }
-.project-details p { flex-basis: 100%; }
+.project-desc { flex-basis: 100%; display: grid; }
+.project-desc p { grid-area: 1 / 1; }
+.project-desc p:not(.current) { visibility: hidden; }
 .project-meta {
   --tech-gap: 13px;
   display: flex;
@@ -271,26 +305,24 @@ h2 { font: 400 34px/1.12 var(--title-font); letter-spacing: -.03em; text-transfo
 .project-links a:hover { opacity: 1; color: var(--accent); }
 .channels { flex: none; display: flex; align-items: center; margin-right: -10px; color: var(--text-muted); }
 .channels a { display: grid; place-items: center; width: 30px; height: 44px; }
-.channels .dot { width: 16px; }
-.channels .dot::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #ffffff38; transition: background .2s; }
-.channels .dot:hover::before { background: #ffffff80; }
-.channels .dot[aria-current]::before { background: var(--accent); }
 .skill-detail h2 { display: flex; align-items: center; gap: 13px; }
 .skill-detail h2 svg { width: .75em; height: .75em; flex: none; }
 .skill-detail p { text-transform: lowercase; }
 
-.corner { position: absolute; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: 8px; }
+.corner { position: absolute; right: 0; bottom: 0; height: 44px; display: flex; align-items: center; gap: 3px; }
 .egg { width: 44px; height: 44px; cursor: grab; animation: frost-in .6s ease-out; }
 .egg:active { cursor: grabbing; }
-.webring { display: flex; align-items: center; gap: 4px; margin-left: 8px; } /* sits at the end of the icon row, so it shares their line */
+.webring { display: flex; align-items: center; gap: 0; margin-left: 8px; } /* sits at the end of the icon row, so it shares their line */
 .webring a { display: grid; place-items: center; width: auto; min-width: 28px; height: 44px; } /* narrower than the round .social-links buttons; colour, fade and hover come from those */
 .webring img { display: block; width: 23px; height: 23px; }
 .webring a:has(img) { opacity: 1; } /* logo stays at full colour */
 .visits { color: var(--text-muted); font-size: 11px; letter-spacing: .04em; animation: frost-in .6s ease-out; } /* fades in since the count arrives late over the network */
 html:has(dialog[open]) { overflow: hidden; }
 .intro { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--bg); pointer-events: none; }
-.intro.writing { animation: signature-out .75s cubic-bezier(.4,0,.2,1) 2.1s forwards; }
-.intro-name { position: relative; font-size: min(12vw, 12svh, 76px); line-height: .78; }
+/* the cover lifts outward from the written name: a soft-edged hole grows from it while the whole cover fades */
+@property --reveal { syntax: '<length>'; inherits: false; initial-value: -50vmax; }
+.intro.writing { animation: signature-out .9s cubic-bezier(.4,0,.2,1) 2.1s forwards; mask-image: radial-gradient(circle at var(--ox, 20%) var(--oy, 20%), transparent var(--reveal), #000 calc(var(--reveal) + 50vmax)); }
+.intro-name { position: relative; font-size: min(12vw, 12svh, 76px); line-height: .7; }
 .intro-name.anchored { position: fixed; margin: 0; }
 .intro-name .last-name i { font-style: normal; animation: frost-in .55s ease-out calc(.3s + var(--i) * .045s) both; }
 .intro svg { position: absolute; top: -.613em; left: -.152em; width: 5.2033em; z-index: 1; overflow: visible; } /* exact match to .first-name (2.23em) */
@@ -311,7 +343,7 @@ html:has(dialog[open]) { overflow: hidden; }
   1% { opacity: 1; }
   100% { stroke-dashoffset: 0; }
 }
-@keyframes signature-out { to { opacity: 0; } }
+@keyframes signature-out { to { opacity: 0; --reveal: 120vmax; } }
 .image-preview { width: min(980px, calc(100% - 32px)); max-height: calc(100dvh - 48px); padding: 0; margin: auto; border: 0; border-radius: 22px; background: #15151aa6; backdrop-filter: blur(28px) saturate(1.5); box-shadow: 0 30px 80px #000a; color: var(--text); overflow: hidden; animation: preview-in .2s ease-out; }
 .image-preview::backdrop { background: #04040499; backdrop-filter: blur(14px); }
 @keyframes preview-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
@@ -353,7 +385,7 @@ html:has(dialog[open]) { overflow: hidden; }
     height: auto;
     min-height: 100svh;
     grid-template-columns: minmax(0, 1fr);
-    padding: 34px clamp(24px, 7.6vw, 44px);
+    padding: 64px clamp(24px, 7.6vw, 44px) 34px;
     margin: auto;
     max-width: 560px;
     gap: 34px;
@@ -363,8 +395,12 @@ html:has(dialog[open]) { overflow: hidden; }
   .signature { font-size: clamp(38px, 11.5vw, 60px); }
   .first-name { margin-bottom: -.11em; }
   .last-name span { display: inline; }
-  .identity-bottom > nav { position: static; flex-direction: row; order: -1; justify-content: flex-end; margin-bottom: 34px; gap: 26px; }
+  /* right under the name; no sliding highlight bar here, the current section is just accent-coloured and bold */
+  .identity-bottom > nav { flex-direction: row; gap: 26px; }
+  .identity-bottom > nav::before { display: none; }
   .identity-bottom > nav a { min-height: 44px; font-size: 14px; letter-spacing: .04em; }
+  .identity-bottom > nav a[aria-current] { color: var(--accent); letter-spacing: .07em; }
+  .identity-bottom > nav a::after { letter-spacing: .07em; }
   .experience { order: 1; margin: 0; border-top: 1px solid var(--border); padding-top: 34px; }
   .social-links { order: 2; margin: 0 -8px; }
   .social-links a, .social-links button { width: clamp(36px, 11vw, 44px); }
@@ -375,12 +411,15 @@ html:has(dialog[open]) { overflow: hidden; }
   .preview-close { width: 44px; height: 44px; top: 22px; right: 22px; }
   .screen-stage { flex: none; aspect-ratio: 4 / 3; margin: 0; }
   .screen-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 14px; }
-  .clickable .screen-photo { object-fit: contain; }
   .screen-photo.in { animation: frost-in .22s ease-out; }
   .screen-photo.out { animation: frost-out .22s ease-out forwards; }
   .glass-edge { border-radius: 14px; overflow: hidden; }
-  .glass-edge i { --w: 12%; backdrop-filter: blur(1.5px); }
-  .glass-edge i + i { --w: 6%; backdrop-filter: blur(5px); }
+  /* progressive blur, as on the live site: four layers, each narrower and blurrier towards the photo edge, at full
+     strength right at the edge (the desktop ease-in leaves a sharp rim on a photo this small) */
+  .glass-edge i { --w: 20%; backdrop-filter: blur(1.5px); mask-image: linear-gradient(90deg, #000, transparent var(--w), transparent calc(100% - var(--w)), #000), linear-gradient(#000, transparent var(--w), transparent calc(100% - var(--w)), #000); mask-composite: add; }
+  .glass-edge i:nth-child(2) { --w: 15%; backdrop-filter: blur(4px); }
+  .glass-edge i:nth-child(3) { --w: 10%; backdrop-filter: blur(9px); }
+  .glass-edge i:nth-child(4) { --w: 6%; backdrop-filter: blur(16px); }
   .screen-stage > div.skill-grid { mask-image: none; }
   .skill-grid { animation: frost-in .22s ease-out; display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px 6px; align-content: center; justify-items: center; height: 100%; }
   .skill-grid button { display: grid; place-items: center; width: 100%; min-height: 56px; padding: 0; border: 0; background: none; }
@@ -391,10 +430,18 @@ html:has(dialog[open]) { overflow: hidden; }
   .project-heading { flex-direction: column-reverse; align-items: stretch; gap: 24px; }
   .channels { margin-right: 0; justify-content: center; }
   .channels a { width: 44px; }
-  .project-details { display: block; }
-  .project-meta { --tech-gap: 18px; margin-top: 22px; }
-  .project-links { margin-top: 10px; gap: 20px; }
+  .project-meta { --tech-gap: 18px; } /* tech icons left, links right, on one row under the description */
+  .project-links { gap: 20px; }
 }
 @keyframes frost-in { from { opacity: 0; filter: blur(14px); } }
+/* Entrance: held on the first frame until Intro adds .entered as its cover lifts, then the circle rises and the text follows. */
+body::before { animation: sun-rise 1.8s cubic-bezier(.2,.8,.2,1) both paused; }
+@keyframes sun-rise { from { opacity: 0; translate: 0 30vh; } }
+:is(.experience li, .identity-bottom > nav, .social-links, .screen-caption, .corner) { animation: text-in .7s cubic-bezier(.2,.8,.2,1) calc(.15s + var(--d, 0s)) both paused; }
+@keyframes text-in { from { opacity: 0; filter: blur(8px); } }
+.caption-swap { display: grid; }
+.caption-swap > * { grid-area: 1 / 1; min-width: 0; }
+.project-title { flex: 1; min-width: 0; }
+.entered body::before, .entered :is(.experience li, .identity-bottom > nav, .social-links, .screen-caption, .corner) { animation-play-state: running; }
 @keyframes frost-out { to { opacity: 0; filter: blur(14px); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

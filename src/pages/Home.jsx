@@ -1,13 +1,15 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { RiArrowLeftSFill, RiArrowRightSFill, RiGithubFill, RiLinkedinBoxFill, RiTwitterXFill, RiMailFill, RiCheckFill, RiFileTextFill, RiCloseFill, RiAppStoreFill } from '@remixicon/react';
 import { siDevpost } from 'simple-icons';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 // import ContributionGraph from '../components/ContributionGraph'; // hidden for now; see the commented usage below
 import { shelfFrame } from '../components/shelfLayout';
 import { PROJECTS, TECH_ICONS, TECH_LINKS } from '../data/projects';
 import { SKILLS } from '../data/skills';
 import { EXPERIENCE } from '../data/experience';
 import { nameWritten } from '../components/Intro';
+import NotFound from './NotFound';
 
 // The TV and its shelf (all of three.js) load together and only on desktop, so phones never download them.
 let VhsShelf;
@@ -18,7 +20,7 @@ const LABELS = ['me', 'projects', 'skills'];
 const base = import.meta.env.BASE_URL;
 const ABOUT = { id: 'about', title: 'About me', img: `${base}images/monish.jpeg` };
 const CHANNELS = PROJECTS.map(project => ({ ...project, id: project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') }));
-const projectUrl = index => `/?view=projects&channel=${CHANNELS[index].id}`;
+const projectUrl = index => `/projects/${CHANNELS[index].id}`;
 
 const DevpostIcon = ({ size = 18 }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true"><path d={siDevpost.path} fill="currentColor" /></svg>;
 const ICONS = { prev: RiArrowLeftSFill, next: RiArrowRightSFill, github: RiGithubFill, linkedin: RiLinkedinBoxFill, x: RiTwitterXFill, mail: RiMailFill, check: RiCheckFill, resume: RiFileTextFill, close: RiCloseFill, devpost: DevpostIcon, store: RiAppStoreFill };
@@ -42,6 +44,8 @@ function ClickHint({ active }) {
 
 // Fibonacci tiling behind the layout: 13 × 8 golden rectangle split into 8, 5, 3, 2, 1, 1 squares.
 const FIB_GRID = 'M0 0H13V8H0ZM5 0V8M0 3H5M3 0V3M3 2H5M4 2V3';
+// every cell line inside the 13 × 8 rectangle, drawn in the same SVG as the squares and spiral (see .golden in index.css)
+const CELL_GRID = [...Array(14)].map((_, x) => `M${x} 0V8`).join('') + [...Array(9)].map((_, y) => `M0 ${y}H13`).join('');
 const SPIRAL = 'M13 0A8 8 0 0 1 5 8A5 5 0 0 1 0 3A3 3 0 0 1 3 0A2 2 0 0 1 5 2A1 1 0 0 1 4 3A1 1 0 0 1 3 2';
 
 const AUTOPLAY_MS = 9000;
@@ -87,7 +91,29 @@ class Television extends Component {
   }
 }
 
-function ProjectCaption({ index }) {
+// Text swaps (sections, carousel steps): the old text blurs out while the new blurs in over it in the same grid cell,
+// drifting a few px the way the carousel turned (dir 1 / -1; 0 for sections, which only blur).
+const SWAP = {
+  enter: dir => ({ opacity: 0, filter: 'blur(8px)', x: 12 * dir }),
+  center: { opacity: 1, filter: 'blur(0px)', x: 0 },
+  exit: dir => ({ opacity: 0, filter: 'blur(8px)', x: -12 * dir }),
+};
+// the copy on its way out can't be clicked, focused or read out
+function Leaving(props) {
+  const present = useIsPresent();
+  return <motion.div {...props} inert={!present} aria-hidden={!present || undefined} />;
+}
+const Swap = ({ id, dir = 0, transition, className = '', children }) => <div className={`caption-swap ${className}`}>
+  <AnimatePresence initial={false} custom={dir}>
+    <Leaving key={id} custom={dir} variants={SWAP} initial="enter" animate="center" exit="exit" transition={transition}>{children}</Leaving>
+  </AnimatePresence>
+</div>;
+
+function ProjectCaption({ index, reducedMotion }) {
+  // which way the carousel last turned: the shorter way round, so last → first counts as "next"
+  const [turn, setTurn] = useState({ index, dir: 1 });
+  const step = { duration: reducedMotion ? 0 : .16, ease: 'easeOut' };
+  if (turn.index !== index) setTurn({ index, dir: (index - turn.index + CHANNELS.length) % CHANNELS.length <= CHANNELS.length / 2 ? 1 : -1 });
   const project = CHANNELS[index];
   const links = [
     ['github', project.github, 'source on github'],
@@ -98,15 +124,16 @@ function ProjectCaption({ index }) {
   const next = projectUrl((index + 1) % CHANNELS.length);
   return <>
     <div className="project-heading">
-      <h2>{project.title}</h2>
+      <Swap id={project.id} dir={turn.dir} transition={step} className="project-title"><h2>{project.title}</h2></Swap>
       <nav className="channels" aria-label="project channels">
         <Link to={previous} aria-label="previous project"><Icon name="prev" /></Link>
-        {CHANNELS.map((item, i) => <Link key={item.id} to={projectUrl(i)} aria-label={item.title} title={item.title} aria-current={i === index ? 'true' : undefined} className="dot" />)}
         <Link to={next} aria-label="next project"><Icon name="next" /></Link>
       </nav>
     </div>
-    <div key={project.id} className="project-details">
-      <p>{project.desc}</p>
+    <Swap id={project.id} dir={turn.dir} transition={step}><div className="project-details">
+      {/* every description sits in one grid cell, only the current one visible: the box is always as tall as the
+          longest, so the icons below never move between projects */}
+      <div className="project-desc">{CHANNELS.map((item, i) => <p key={item.id} className={i === index ? 'current' : undefined} aria-hidden={i !== index || undefined}>{item.desc}</p>)}</div>
       <ul className="project-meta" aria-label="technologies">
         {project.tech.map(tech => <li key={tech}><a href={TECH_LINKS[tech]} target="_blank" rel="noopener noreferrer" title={tech}>{TECH_ICONS[tech] ? <>{typeof TECH_ICONS[tech] === 'string' ? <img src={TECH_ICONS[tech]} alt="" /> : <SkillIcon skill={{ icon: TECH_ICONS[tech] }} />}<span className="sr-only">{tech}</span></> : tech}</a></li>)}
       </ul>
@@ -117,16 +144,15 @@ function ProjectCaption({ index }) {
           </a>
         ))}
       </div>
-    </div>
+    </div></Swap>
   </>;
 }
 
 export default function Home() {
-  const { search } = useLocation();
+  const params = useParams();
   const navigate = useNavigate();
-  const params = new URLSearchParams(search);
-  const projectIndex = CHANNELS.findIndex(project => project.id === params.get('channel'));
-  const view = SECTIONS.includes(params.get('view')) ? params.get('view') : projectIndex >= 0 ? 'projects' : 'about';
+  const projectIndex = CHANNELS.findIndex(project => project.id === params.channel);
+  const view = SECTIONS.includes(params.view) ? params.view : 'about';
   const index = Math.max(0, projectIndex);
   const channel = view === 'projects' ? CHANNELS[index] : ABOUT;
   const [selectedSkill, setSelectedSkill] = useState(0);
@@ -207,11 +233,15 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [autoplay, index, next, navigate]);
 
+  if ((params.view && !SECTIONS.includes(params.view)) || (params.channel && (view !== 'projects' || projectIndex < 0))) return <NotFound />;
   return <main className="portfolio">
     {!mobile && (
       <svg className="golden" viewBox="0 0 13 8" aria-hidden="true">
-        <path d={FIB_GRID} />
-        <path className="golden-spiral" d={SPIRAL} />
+        <g>
+          <path className="golden-cells" d={CELL_GRID} />
+          <path className="golden-spiral" d={SPIRAL} />
+          <path d={FIB_GRID} /> {/* on top: where the spiral touches a square's edge the edge stays one straight line */}
+        </g>
       </svg>
     )}
     <a className="skip-link" href="#screen-content" onClick={event => { event.preventDefault(); document.getElementById('screen-content').focus(); }}>skip to content</a>
@@ -221,7 +251,7 @@ export default function Home() {
       </div>
       <section className="experience" aria-label="experience"><ul>{EXPERIENCE.map(item => <li key={item.role}><span>{item.role}</span><span>{item.org}{item.when && ` (${item.when})`}</span></li>)}</ul></section>
       {/* <ContributionGraph /> hidden for now: re-enable together with the import above (and the graph test in tests/portfolio.spec.js) */}
-      <div className="identity-bottom"><nav ref={nav} aria-label="Main navigation">{SECTIONS.map((id, i) => <Link key={id} to={id === 'about' ? '/' : `/?view=${id}`} aria-current={view === id ? 'page' : undefined}>{LABELS[i]}</Link>)}</nav>
+      <div className="identity-bottom"><nav ref={nav} aria-label="Main navigation">{SECTIONS.map((id, i) => <Link key={id} to={id === 'about' ? '/' : `/${id}`} data-label={LABELS[i]} aria-current={view === id ? 'page' : undefined}>{LABELS[i]}</Link>)}</nav>
         <div className="social-links" aria-label="social links">
           {[
             ['github', 'github', 'https://github.com/monishramj'], ['linkedin', 'linkedin', 'https://www.linkedin.com/in/monish-rj'], ['x', 'x (twitter)', 'https://x.com/monishramj'],
@@ -245,23 +275,25 @@ export default function Home() {
             {view === 'skills'
               ? <div className="skill-grid" role="group" aria-label="skills" onAnimationEnd={clearPrev}>{SKILLS.map((item, i) => <button key={item.name} aria-label={item.name} aria-pressed={selectedSkill === i} onClick={() => setSelectedSkill(i)}><SkillIcon skill={item} /></button>)}</div>
               : <img key={photo.cur} className="screen-photo in" src={photo.cur} alt={channel.title} onAnimationEnd={clearPrev} />}
-            {view === 'about' && <div className="glass-edge" aria-hidden="true"><i /><i /></div>}</>
+            {(view !== 'skills' || photo.prev) && <div className="glass-edge" aria-hidden="true"><i /><i /><i /><i /></div>}</>
           : <><Television channel={channel} reducedMotion={reducedMotion} onReady={markTvReady} view={view} selectedSkill={selectedSkill} onSelectSkill={pickSkill} />
-            <div className="glass-edge" aria-hidden="true"><i /><i /></div></>}
+            <div className="glass-edge" aria-hidden="true"><i /><i /><i /><i /></div></>}
       </div>
       {view === 'skills' && !mobile && <div className="sr-only-group" role="group" aria-label="skills">{SKILLS.map((item, i) => <button key={item.name} className="sr-only" aria-pressed={selectedSkill === i} onClick={() => pickSkill(i)}>{item.name}</button>)}</div>}
       {!mobile && <ClickHint active={view === 'skills' && tvReady && !skillClicked} />}
       <div className="screen-caption">
+        <Swap id={view} transition={{ duration: reducedMotion ? 0 : .22, ease: 'easeInOut' }}>
         {view === 'about' && <div className="bio">
           <p>hi! i'm monish - learning to code, bit by bit 🐌</p>
           <p>CS @ Purdue, concentrating in ML &amp; AI. i have experience w/ UX and backend work.</p>
           <p>love movies, sketching, and I have an origami collection.</p>
         </div>}
-        {view === 'projects' && <ProjectCaption index={index} />}
+        {view === 'projects' && <ProjectCaption index={index} reducedMotion={reducedMotion} />}
         {view === 'skills' && <div className="skill-detail" aria-live="polite" aria-atomic="true">
           <h2><SkillIcon skill={skill} />{skill.name}</h2>
           <p>{skill.detail}</p>
         </div>}
+        </Swap>
       </div>
       <div className="corner">
         {!mobile && <Suspense fallback={null}><Egg reducedMotion={reducedMotion} /></Suspense>}

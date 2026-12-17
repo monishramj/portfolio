@@ -40,7 +40,7 @@ test('image-only TV, project carousel, skill tapes, history and mobile layout', 
   await expect(page.locator('.screen-stage')).toHaveText('');
   await page.screenshot({ path: 'test-results/about-desktop.png' });
   await nav.getByRole('link', { name: 'projects', exact: true }).click();
-  await expect(page.locator('.project-heading h2')).toHaveCSS('font-family', /EB Garamond/);
+  await expect(page.locator('.project-heading :not([aria-hidden]) > h2')).toHaveCSS('font-family', /EB Garamond/);
   const titles = ['Campout', 'FlyBy', 'MedVR Haptic Glove', 'Monkish'];
   for (const title of titles) {
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
@@ -122,8 +122,8 @@ test.describe('desktop motion', () => {
     await page.clock.install();
     await page.goto('http://127.0.0.1:5173/#/?view=projects');
     await expect(page.locator('.screen-stage:not(.booting)')).toBeVisible({ timeout: 15000 });
-    const title = page.locator('.project-heading h2');
-    for (const selector of ['.screen-stage', '.project-details p']) {
+    const title = page.locator('.project-heading :not([aria-hidden]) > h2');
+    for (const selector of ['.screen-stage', '.project-desc p.current']) {
       await page.locator(selector).hover();
       await page.clock.fastForward(10000);
       await expect(title).toHaveText('Campout');

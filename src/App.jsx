@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
 import Intro from './components/Intro';
@@ -8,8 +8,7 @@ export default function App() {
     <>
     <Intro />
     <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/projects" element={<Navigate to="/?view=projects" replace />} />
+      <Route path="/:view?/:channel?" element={<Home />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
     </>

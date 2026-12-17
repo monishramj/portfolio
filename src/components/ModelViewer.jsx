@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree, invalidate } from '@react-three/fiber';
 import { OrbitControls, useGLTF, useProgress, Html, Environment } from '@react-three/drei';
 import * as THREE from 'three';
 import { LOW_END } from '../perf';
+import TvFx, { FX } from './TvFx';
 
 const isTouch = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 const deg2rad = d => (d * Math.PI) / 180;
@@ -811,6 +812,7 @@ const ModelViewer = ({
       >
         <AssetsSignal onDone={() => markBoot('assets')} />
         <NullBackground />
+        {FX && <TvFx />}
         {environmentPreset !== 'none' && (LOCAL_HDRI[environmentPreset]
           ? <Environment files={`${import.meta.env.BASE_URL}${LOCAL_HDRI[environmentPreset]}`} background={false} resolution={LOW_END ? 64 : 128} />
           : <Environment preset={environmentPreset} background={false} resolution={LOW_END ? 64 : 128} />)}
